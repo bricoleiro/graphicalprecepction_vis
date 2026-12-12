@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AF1 - Cleveland e McGill (1984): seja o participante</title>
+<style>
+  :root { --tinta:#1f2933; --suave:#5b6770; --linha:#d5dae0; --fundo:#fbfaf7; --marca:#8a94a0;
+          --posicao:#2a7f62; --comprimento:#3d5a80; --angulo:#b4470f; }
+  body { margin:0; background:var(--fundo); color:var(--tinta);
+         font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; }
+  main { max-width:1020px; margin:0 auto; padding:28px 20px 40px; }
+  h1 { font-size:24px; line-height:1.25; margin:0 0 8px; }
+  h2 { font-size:15px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.05em; color:var(--suave); }
+  p.sub { font-size:15px; line-height:1.5; color:var(--suave); margin:0 0 18px; max-width:820px; }
+  .grelha { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:28px; align-items:start; }
+  @media (max-width:820px) { .grelha { grid-template-columns:1fr; } }
+  .caixa { background:#fff; border:1px solid var(--linha); border-radius:8px; padding:16px; }
+  svg { width:100%; height:auto; display:block; }
+  [hidden] { display:none !important; }
+  .pergunta { font-size:15px; line-height:1.45; margin:10px 0; }
+  .resposta { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  input[type=number] { font-size:18px; width:5.5em; padding:7px 8px; border:1px solid var(--marca); border-radius:6px; }
+  button { font-size:15px; padding:9px 16px; border-radius:6px; border:1px solid var(--tinta);
+           background:var(--tinta); color:#fff; cursor:pointer; }
+  button.secundario { background:#fff; color:var(--tinta); }
+  button:focus-visible, input:focus-visible { outline:3px solid #f0b429; outline-offset:2px; }
+  .progresso { font-size:13px; color:var(--suave); }
+  .eixo text { font-size:12px; fill:var(--suave); }
+  .eixo path, .eixo line { stroke:var(--linha); }
+  .rotulo-linha { font-size:13.5px; font-weight:700; }
+  #leitura { font-size:14.5px; line-height:1.5; margin:10px 0 0; }
+  footer { margin-top:20px; font-size:12.5px; line-height:1.5; color:var(--suave); max-width:840px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>A posição lê-se melhor do que o comprimento e o ângulo? Seja o participante</h1>
+  <p class="sub">Cleveland e McGill (1984) pediram a 51 pessoas que estimassem, a olho, que percentagem um valor era de outro.
+  Aqui a tarefa é a mesma e os dados são os seus: nove estimativas por ronda, três em cada codificação, com as mesmas três razões.
+  Nas tarefas de posição, as duas barras ficam ora juntas ora afastadas, porque o artigo encontrou aí uma diferença que não esperava.
+  O gráfico da direita só aparece no fim da ronda, para não o ajudar a meio.</p>
+
+  <div class="grelha">
+    <section class="caixa" aria-labelledby="t1">
+      <h2 id="t1">A tarefa</h2>
+      <svg id="estimulo" viewBox="0 0 480 320" role="img" aria-label="Estímulo gráfico com dois elementos marcados por um ponto"></svg>
+      <p class="pergunta" id="pergunta">Dois elementos estão marcados com um ponto. <strong>Que percentagem é o menor do maior?</strong>
+      Um juízo rápido, sem medir com o dedo nem com o rato.</p>
+      <form class="resposta" id="form">
+        <label for="valor">A sua estimativa (%)</label>
+        <input id="valor" type="number" min="1" max="100" step="1" required inputmode="numeric" autocomplete="off">
+        <button type="submit">Responder</button>
+        <span class="progresso" id="progresso" aria-live="polite"></span>
+      </form>
+      <div class="resposta" id="fim" hidden>
+        <button type="button" id="mais">Mais uma ronda</button>
+        <button type="button" id="recomecar" class="secundario">Recomeçar do zero</button>
+      </div>
+    </section>
+
+    <section class="caixa" aria-labelledby="t2">
+      <h2 id="t2">Os seus erros, por codificação</h2>
+      <svg id="resultados" viewBox="0 0 480 340" role="img" aria-label="Erro absoluto de cada estimativa, por codificação e, na posição, por distância entre barras"></svg>
+      <p id="leitura" aria-live="polite">Ainda sem dados. Responda às nove tarefas da primeira ronda.</p>
+    </section>
+  </div>
+
+  <footer>
+    Fonte: Cleveland, W. S., &amp; McGill, R. (1984). Graphical perception: Theory, experimentation, and application to the development of graphical methods.
+    <em>Journal of the American Statistical Association</em>, 79(387), 531-554.
+    Medida de erro igual à do artigo: log<sub>2</sub>(|estimativa - valor real| + 1/8); o marcador grande é a média dos erros em escala logarítmica.
+    As razões reais variam entre 18% e 83%, o intervalo da experiência posição-comprimento.
+    O artigo testou posição, comprimento e ângulo; a colocação da área, do volume e do sombreado no fim da hierarquia vem de teoria e de estudos anteriores, não destas duas experiências.
+    Duas diferenças em relação ao original: no circular julgam-se aqui duas fatias marcadas, e não cada fatia contra a maior; e a distância entre barras conta-se em posições (vizinhas, ou com uma a três barras de permeio), não em centímetros.
+    Com nove estimativas de uma só pessoa o resultado é ruidoso: pode não reproduzir a ordem do artigo, e isso também é informação. Figura em D3 v7.
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+// ---------- 1. As três codificações que o artigo testou ----------
+const codificacoes = [
+  { id: "posicao",     nome: "Posição",     detalhe: "escala comum",  cor: "#2a7f62" },
+  { id: "comprimento", nome: "Comprimento", detalhe: "sem alinhamento", cor: "#3d5a80" },
+  { id: "angulo",      nome: "Ângulo",      detalhe: "gráfico circular", cor: "#b4470f" }
+];
+const razoesBase = [0.18, 0.26, 0.38, 0.46, 0.56, 0.68, 0.83];   // intervalo do artigo
+const cinza = "#b9c0c8", ponto = "#1f2933";
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+let ensaios = [], indice = 0, respostas = [];
+
+// uma ronda = 3 razões x 3 codificações, por ordem aleatória
+function novaRonda() {
+  const razoes = d3.shuffle(razoesBase.slice()).slice(0, 3)
+    .map(r => Math.min(0.9, Math.max(0.12, r + rnd(-0.03, 0.03))));
+  const distancias = d3.shuffle([1, 2, 4]);          // barras vizinhas, com uma de permeio, nos extremos
+  ensaios = d3.shuffle(d3.cross(codificacoes, razoes.map((r, i) => ({ r, i })))
+    .map(([c, o]) => ({ cod: c.id, razao: o.r, dist: c.id === "posicao" ? distancias[o.i] : null })));
+  indice = 0;
+  d3.select("#form").attr("hidden", null);
+  d3.select("#fim").attr("hidden", true);
+  d3.select("#pergunta").attr("hidden", null);
+  mostrarEnsaio();
+}
+
+// ---------- 2. Desenho de cada estímulo ----------
+const est = d3.select("#estimulo");
+
+function desenharPosicao(razao, dist) {
+  const base = 285, maxH = 240;
+  const grande = rnd(0.72, 0.96) * maxH;
+  const alturas = d3.range(5).map(() => rnd(0.25, 1) * maxH);
+  const inicio = Math.floor(rnd(0, 5 - dist));        // as duas barras marcadas ficam a "dist" posições uma da outra
+  const [a, b] = d3.shuffle([inicio, inicio + dist]);
+  alturas[a] = grande; alturas[b] = grande * razao;
+  const x = d3.scaleBand().domain(d3.range(5)).range([70, 410]).padding(0.35);
+  est.append("line").attr("x1", 55).attr("x2", 425).attr("y1", base).attr("y2", base).attr("stroke", "#5b6770");
+  est.selectAll("rect").data(alturas).join("rect")
+    .attr("x", (d, i) => x(i)).attr("width", x.bandwidth())
+    .attr("y", d => base - d).attr("height", d => d).attr("fill", cinza);
+  est.selectAll("circle").data([a, b]).join("circle")
+    .attr("cx", i => x(i) + x.bandwidth() / 2).attr("cy", base + 14).attr("r", 5).attr("fill", ponto);
+}
+
+function desenharComprimento(razao) {
+  const base = 295, grande = rnd(72, 108), pequeno = grande * razao;
+  const esqGrande = Math.random() < 0.5;
+  let f1, f3, g1, g2, mEsq, mDir, ok = false;
+  while (!ok) {                       // nem as bases nem os topos dos marcados podem coincidir
+    f1 = rnd(30, 80); f3 = rnd(20, 50); g1 = rnd(30, 80); g2 = rnd(20, 60);
+    mEsq = esqGrande ? grande : pequeno; mDir = esqGrande ? pequeno : grande;
+    ok = Math.abs(f1 - (g1 + g2)) > 14 && Math.abs(f1 + mEsq - (g1 + g2 + mDir)) > 14;
+  }
+  const barras = [
+    { x: 150, seg: [{ h: f1 }, { h: mEsq, marcado: true }, { h: f3 }] },
+    { x: 270, seg: [{ h: g1 }, { h: g2 }, { h: mDir, marcado: true }] }
+  ];
+  barras.forEach(b => {
+    let y = base;
+    b.seg.forEach(s => {
+      y -= s.h;
+      est.append("rect").attr("x", b.x).attr("width", 60).attr("y", y).attr("height", s.h)
+        .attr("fill", cinza).attr("stroke", "#fff").attr("stroke-width", 2);
+      if (s.marcado) est.append("circle").attr("cx", b.x + 30).attr("cy", y + s.h / 2).attr("r", 5).attr("fill", ponto);
+    });
+  });
+  est.append("line").attr("x1", 110).attr("x2", 370).attr("y1", base).attr("y2", base).attr("stroke", "#5b6770");
+}
+
+function desenharAngulo(razao) {
+  const grande = rnd(30, 38), pequeno = grande * razao, resto = 100 - grande - pequeno;
+  const pesos = d3.range(3).map(() => rnd(1, 2.2)), soma = d3.sum(pesos);
+  const fatias = d3.shuffle([
+    { v: grande, marcado: true }, { v: pequeno, marcado: true },
+    ...pesos.map(p => ({ v: resto * p / soma }))
+  ]);
+  const a0 = rnd(0, 2 * Math.PI);
+  const arcos = d3.pie().sort(null).value(d => d.v).startAngle(a0).endAngle(a0 + 2 * Math.PI)(fatias);
+  const arco = d3.arc().innerRadius(0).outerRadius(135);
+  const g = est.append("g").attr("transform", "translate(240,160)");
+  g.selectAll("path").data(arcos).join("path").attr("d", arco)
+    .attr("fill", cinza).attr("stroke", "#fff").attr("stroke-width", 2);
+  g.selectAll("circle").data(arcos.filter(d => d.data.marcado)).join("circle")
+    .attr("r", 5).attr("fill", ponto)
+    .attr("transform", d => `translate(${d3.arc().innerRadius(88).outerRadius(88).centroid(d)})`);
+}
+
+const desenhar = { posicao: desenharPosicao, comprimento: desenharComprimento, angulo: desenharAngulo };
+
+function mostrarEnsaio() {
+  est.selectAll("*").remove();
+  const e = ensaios[indice];
+  desenhar[e.cod](e.razao, e.dist);
+  d3.select("#progresso").text(`Tarefa ${indice + 1} de ${ensaios.length}`);
+  const campo = document.getElementById("valor");
+  campo.value = ""; campo.focus({ preventScroll: true });
+}
+
+// ---------- 3. Registo da resposta, com a medida de erro do artigo ----------
+document.getElementById("form").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const v = +document.getElementById("valor").value;
+  if (!(v >= 1 && v <= 100)) return;
+  const e = ensaios[indice], real = e.razao * 100, erro = Math.abs(v - real);
+  const linha = e.cod !== "posicao" ? e.cod : (e.dist === 1 ? "posicao-perto" : "posicao-longe");
+  respostas.push({ cod: e.cod, linha, dist: e.dist, real, estimativa: v, erro, logErro: Math.log2(erro + 1 / 8) });
+  indice += 1;
+  if (indice < ensaios.length) { mostrarEnsaio(); return; }
+  est.selectAll("*").remove();
+  est.append("text").attr("x", 240).attr("y", 160).attr("text-anchor", "middle")
+    .attr("fill", "#5b6770").attr("font-size", 16).text("Ronda concluída. Veja os seus erros ao lado.");
+  d3.select("#form").attr("hidden", true);
+  d3.select("#pergunta").attr("hidden", true);
+  d3.select("#fim").attr("hidden", null);
+  desenharResultados();
+});
+document.getElementById("mais").addEventListener("click", novaRonda);
+document.getElementById("recomecar").addEventListener("click", () => { respostas = []; desenharResultados(); novaRonda(); });
+
+// ---------- 4. Resultados: os erros numa escala comum (a codificação que o artigo recomenda) ----------
+const res = d3.select("#resultados");
+const m = { esq: 128, dir: 22, topo: 26, fundo: 54 }, W = 480, H = 340;
+const linhasRes = [
+  { id: "posicao-perto", cod: "posicao",     nome: "Posição",     detalhe: "barras vizinhas",  cor: "#2a7f62" },
+  { id: "posicao-longe", cod: "posicao",     nome: "Posição",     detalhe: "barras afastadas", cor: "#2a7f62" },
+  { id: "comprimento",   cod: "comprimento", nome: "Comprimento", detalhe: "sem alinhamento",  cor: "#3d5a80" },
+  { id: "angulo",        cod: "angulo",      nome: "Ângulo",      detalhe: "gráfico circular", cor: "#b4470f" }
+];
+const xErro = d3.scaleLog().base(2).domain([1 / 8, 64 + 1 / 8]).range([m.esq, W - m.dir]).clamp(true);
+const yCod = d3.scalePoint().domain(linhasRes.map(c => c.id)).range([m.topo + 30, H - m.fundo - 30]);
+const marcas = [0, 1, 2, 4, 8, 16, 32, 64];
+const fmt = n => n.toLocaleString("pt-PT", { maximumFractionDigits: 1 });
+
+function desenharResultados() {
+  res.selectAll("*").remove();
+  // eixo: erro em pontos percentuais; os rótulos mostram o erro, a posição soma 1/8 como no artigo
+  const eixo = res.append("g").attr("class", "eixo").attr("transform", `translate(0,${H - m.fundo})`);
+  eixo.selectAll("line").data(marcas).join("line")
+    .attr("x1", d => xErro(d + 1 / 8)).attr("x2", d => xErro(d + 1 / 8)).attr("y1", -(H - m.fundo - m.topo)).attr("y2", 5);
+  eixo.selectAll("text").data(marcas).join("text")
+    .attr("x", d => xErro(d + 1 / 8)).attr("y", 20).attr("text-anchor", "middle").text(d => d);
+  res.append("text").attr("class", "eixo").attr("x", (m.esq + W - m.dir) / 2).attr("y", H - 10)
+    .attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#5b6770")
+    .text("Erro absoluto, em pontos percentuais (escala log2)");
+
+  const linhas = res.append("g").selectAll("g").data(linhasRes).join("g")
+    .attr("transform", c => `translate(0,${yCod(c.id)})`);
+  linhas.append("text").attr("class", "rotulo-linha").attr("x", 4).attr("dy", "-0.1em").attr("fill", c => c.cor).text(c => c.nome);
+  linhas.append("text").attr("x", 4).attr("dy", "1.2em").attr("font-size", 11.5).attr("fill", "#5b6770").text(c => c.detalhe);
+
+  const medias = new Map();
+  linhas.each(function (c) {
+    const dados = respostas.filter(r => r.linha === c.id), g = d3.select(this);
+    // cada estimativa: um ponto pequeno, com um desvio vertical só para não se taparem
+    g.selectAll("circle.um").data(dados).join("circle").attr("class", "um")
+      .attr("cx", d => xErro(d.erro + 1 / 8)).attr("cy", (d, i) => ((i * 7) % 19) - 9)
+      .attr("r", 4).attr("fill", c.cor).attr("opacity", 0.45)
+      .append("title").text(d => `Real ${fmt(d.real)}%, estimou ${d.estimativa}%`);
+    if (dados.length) {
+      const media = d3.mean(dados, d => d.logErro);
+      medias.set(c.id, media);
+      g.append("line").attr("y1", -17).attr("y2", 17)
+        .attr("x1", xErro(Math.pow(2, media))).attr("x2", xErro(Math.pow(2, media)))
+        .attr("stroke", c.cor).attr("stroke-width", 4).attr("stroke-linecap", "round");
+    }
+  });
+
+  const leitura = d3.select("#leitura");
+  if (!respostas.length) { leitura.text("Ainda sem dados. Responda às nove tarefas da primeira ronda."); return; }
+  const mediaDe = f => d3.mean(respostas.filter(f), d => d.logErro);
+  const mPos = mediaDe(r => r.cod === "posicao");     // a posição, no seu todo, é o termo de comparação
+  const fComp = Math.pow(2, medias.get("comprimento") - mPos);
+  const fAng  = Math.pow(2, medias.get("angulo") - mPos);
+  const fDist = Math.pow(2, medias.get("posicao-longe") - medias.get("posicao-perto"));
+  const n = respostas.length / 3;
+  leitura.html(`Com <strong style="color:#3d5a80">comprimentos</strong>, o seu erro típico foi <strong>${fmt(fComp)} vezes</strong> o da posição
+    (no artigo: 1,4 a 2,5 vezes). Com <strong style="color:#b4470f">ângulos</strong>, foi <strong>${fmt(fAng)} vezes</strong> (no artigo: cerca de 2 vezes).
+    Dentro da posição, com as barras afastadas o erro foi <strong>${fmt(fDist)} vezes</strong> o das barras vizinhas (no artigo, o erro cresce com a distância).
+    Baseia-se em ${n} estimativas por codificação; a barra vertical é a média, cada ponto é uma estimativa.
+    ${n < 9 ? "Mais uma ou duas rondas tornam o padrão mais estável." : ""}`);
+}
+
+desenharResultados();
+novaRonda();
+</script>
+</body>
+</html>
